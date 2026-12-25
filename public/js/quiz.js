@@ -27,6 +27,7 @@
     quizProgress: document.getElementById('quizProgress'),
     progressFill: document.getElementById('progressFill'),
     answeredText: document.getElementById('answeredText'),
+    answerCard: document.getElementById('answerCard'),
     questionCard: document.getElementById('questionCard'),
     questionTags: document.getElementById('questionTags'),
     questionTitle: document.getElementById('questionTitle'),
@@ -130,6 +131,7 @@
     els.optionsList.replaceChildren();
     els.reviewList.replaceChildren();
     els.questionTags.replaceChildren();
+    els.answerCard.replaceChildren();
     resetScoreRing();
   }
 
@@ -199,6 +201,7 @@
     renderOptions(question);
     updateProgress();
     updateNavigation();
+    renderAnswerCard();
 
     els.questionCard.classList.remove('is-entering');
     void els.questionCard.offsetWidth;
@@ -264,6 +267,27 @@
     els.progressFill.style.width = `${(count / QUIZ_SIZE) * 100}%`;
     els.answeredText.textContent = `已作答 ${count} / ${QUIZ_SIZE}`;
     els.quizProgress.setAttribute('aria-valuenow', String(count));
+  }
+
+  function renderAnswerCard() {
+    const fragment = document.createDocumentFragment();
+
+    state.questions.forEach((_, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'answer-card-btn';
+      button.dataset.index = String(index);
+      button.textContent = String(index + 1);
+      button.setAttribute('aria-label', `第 ${index + 1} 题`);
+      button.classList.toggle('is-current', index === state.currentIndex);
+      button.classList.toggle('is-answered', typeof state.answers[index] === 'string');
+      if (index === state.currentIndex) {
+        button.setAttribute('aria-current', 'true');
+      }
+      fragment.append(button);
+    });
+
+    els.answerCard.replaceChildren(fragment);
   }
 
   function setHint(text, isError = false) {
@@ -596,6 +620,13 @@
 
     updateProgress();
     updateNavigation();
+    renderAnswerCard();
+  });
+
+  els.answerCard.addEventListener('click', (event) => {
+    const button = event.target.closest('.answer-card-btn');
+    if (!button) return;
+    goToQuestion(Number(button.dataset.index));
   });
 
   els.prevButton.addEventListener('click', () => {
